@@ -9,8 +9,12 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | Commit | From | State |
 | --- | --- | --- |
 | gnome-initial-setup: Let vendor.conf turn existing-user mode back on | Atoll | carried |
+| gnome-initial-setup: Let vendor.conf name a stamp of its own | Atoll | carried |
 
 Without `[existing_user] enabled=true` in `vendor.conf` Initial Setup behaves as upstream.
+With it, `stamp=NAME` names a second stamp in `~/.config` that only a run in existing-user mode writes; a phone
+whose earlier logins already wrote `gnome-initial-setup-done` starts Initial Setup on that one's absence instead (a
+drop-in for `gnome-initial-setup-first-login.service`, shipped by the system, swaps the condition).
 `tests/existing-user-mode.sh` checks both ways; it writes `/etc/gnome-initial-setup/vendor.conf` and so runs as
 root in a container, after a build:
 
