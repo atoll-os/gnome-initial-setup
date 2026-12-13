@@ -76,6 +76,15 @@ make sense in this mode. This results in the following workflow:
 Although this mode is unreachable in the upstream version of Initial Setup, both
 Debian and Ubuntu have downstream patches to restore it.
 
+A system can make it reachable again through the vendor configuration (see
+below), when its session offers no tour that would open beside it and its user
+account comes with the system image, as on a phone:
+
+```ini
+[existing_user]
+enabled=true
+```
+
 Vendor Configuration
 --------------------
 

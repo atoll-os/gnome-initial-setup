@@ -318,8 +318,15 @@ main (int argc, char *argv[])
    *
    * https://gitlab.gnome.org/GNOME/gnome-initial-setup/-/issues/120#note_1019004
    * https://gitlab.gnome.org/GNOME/gnome-initial-setup/-/issues/12
+   *
+   * A system whose session offers no such tour and whose user account comes
+   * with the image, such as a phone, can turn the mode back on in vendor.conf:
+   *
+   *   [existing_user]
+   *   enabled=true
    */
-  if (mode == GIS_DRIVER_MODE_EXISTING_USER) {
+  if (mode == GIS_DRIVER_MODE_EXISTING_USER &&
+      !gis_driver_conf_get_boolean (driver, "existing_user", "enabled", FALSE)) {
     g_message ("Skipping gnome-initial-setup for existing user");
     gis_ensure_stamp_files (driver);
     exit (EXIT_SUCCESS);
