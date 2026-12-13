@@ -27,6 +27,7 @@
 #include <pwd.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <string.h>
 #include <glib/gi18n.h>
 
 #include "pages/welcome/gis-welcome-page.h"
@@ -361,6 +362,32 @@ gis_ensure_stamp_files (GisDriver *driver)
   if (!g_file_set_contents (done_file, "yes", -1, &error)) {
       g_warning ("Unable to create %s: %s", done_file, error->message);
       g_clear_error (&error);
+  }
+
+  /* A system that turns existing-user mode back on may already carry the
+   * stamp above, written by every earlier login that skipped the mode. It
+   * can name a stamp of its own, written only by a run in that mode, and
+   * start Initial Setup on that one's absence instead:
+   *
+   *   [existing_user]
+   *   enabled=true
+   *   stamp=vendor-first-start-done
+   */
+  if (gis_driver_get_mode (driver) == GIS_DRIVER_MODE_EXISTING_USER &&
+      gis_driver_conf_get_boolean (driver, "existing_user", "enabled", FALSE)) {
+    g_autofree gchar *stamp = gis_driver_conf_get_string (driver, "existing_user", "stamp");
+    g_autofree gchar *stamp_file = NULL;
+
+    if (stamp == NULL || *stamp == '\0')
+      return;
+    if (strchr (stamp, '/') != NULL || g_str_equal (stamp, ".") || g_str_equal (stamp, "..")) {
+      g_warning ("Ignoring the existing_user stamp %s: not a file name", stamp);
+      return;
+    }
+
+    stamp_file = g_build_filename (g_get_user_config_dir (), stamp, NULL);
+    if (!g_file_set_contents (stamp_file, "yes", -1, &error))
+      g_warning ("Unable to create %s: %s", stamp_file, error->message);
   }
 }
 
