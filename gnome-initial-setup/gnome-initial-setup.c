@@ -197,6 +197,7 @@ rebuild_pages_cb (GisDriver *driver)
   GisAssistant *assistant;
   GisPage *current_page;
   gchar **skip_pages;
+  g_auto(GStrv) new_user_pages = NULL;
   gboolean is_new_user, skipped;
 
   assistant = gis_driver_get_assistant (driver);
@@ -219,16 +220,32 @@ rebuild_pages_cb (GisDriver *driver)
   is_new_user = (gis_driver_get_mode (driver) == GIS_DRIVER_MODE_NEW_USER);
   skip_pages = pages_to_skip_from_file (driver, is_new_user);
 
+  /* A system that turns existing-user mode back on can let pages that
+   * otherwise only a new user sees run in it too, those that work for the
+   * user running Initial Setup:
+   *
+   *   [existing_user]
+   *   enabled=true
+   *   new_user_pages=timezone
+   */
+  if (!is_new_user)
+    new_user_pages = gis_driver_conf_get_string_list (driver, "existing_user",
+                                                      "new_user_pages", NULL);
+
   for (; page_data->page_id != NULL; ++page_data) {
     skipped = FALSE;
 
-    if ((page_data->new_user_only && !is_new_user) ||
+    if ((page_data->new_user_only && !is_new_user &&
+         !(new_user_pages && g_strv_contains ((const gchar * const *) new_user_pages,
+                                              page_data->page_id))) ||
         (should_skip_page (page_data->page_id, skip_pages)))
       skipped = TRUE;
 
     page = page_data->prepare_page_func (driver);
     if (!page)
       continue;
+
+    g_debug ("Page %s: %s", page_data->page_id, skipped ? "skipped" : "shown");
 
     if (skipped) {
       gis_page_skip (page);
