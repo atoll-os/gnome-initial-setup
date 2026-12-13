@@ -410,6 +410,74 @@ msgstr "Passwort_stärke: %s."
 msgid "The passwords do not match."
 msgstr "Passwörter stimmen nicht überein."
 
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "Mobile Network"
+msgstr "Mobilfunknetz"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "The SIM card connects this device to its mobile network, for calls, messages and mobile data."
+msgstr "Die SIM-Karte verbindet dieses Gerät mit seinem Mobilfunknetz, für Anrufe, Nachrichten und mobile Daten."
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "SIM Card"
+msgstr "SIM-Karte"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "SIM PIN"
+msgstr "SIM-PIN"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "Unlock"
+msgstr "Entsperren"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "Mobile Data"
+msgstr "Mobile Daten"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
+msgid "Use the mobile network for the internet when there is no Wi-Fi"
+msgstr "Das Mobilfunknetz für das Internet nutzen, wenn kein WLAN da ist"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "No SIM card"
+msgstr "Keine SIM-Karte"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "Locked"
+msgstr "Gesperrt"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "Blocked"
+msgstr "Blockiert"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "Searching for a network…"
+msgstr "Netz wird gesucht …"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "Ready"
+msgstr "Bereit"
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "The PIN was entered wrong too often. The PUK that came with the SIM card unblocks it, in Settings."
+msgstr "Die PIN wurde zu oft falsch eingegeben. Die PUK, die zur SIM-Karte gehört, hebt die Sperre in den Einstellungen auf."
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "Wrong PIN."
+msgstr "Falsche PIN."
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+msgid "Enter the SIM card’s PIN to use the mobile network."
+msgstr "Geben Sie die PIN der SIM-Karte ein, um das Mobilfunknetz zu nutzen."
+
+#: gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+#, c-format
+msgid "%u attempt left."
+msgid_plural "%u attempts left."
+msgstr[0] "Noch %u Versuch."
+msgstr[1] "Noch %u Versuche."
+
 #: gnome-initial-setup/pages/password/gis-password-page.c
 msgid "Choose a Password or PIN"
 msgstr "Passwort oder PIN wählen"

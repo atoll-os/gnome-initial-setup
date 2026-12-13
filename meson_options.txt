@@ -21,6 +21,12 @@ option('parental_controls',
   description: 'Enable parental controls pages',
 )
 
+option('mobile_network',
+  type: 'feature',
+  value: 'auto',
+  description: 'Enable the mobile network page (SIM PIN, mobile data), needs ModemManager\'s mm-glib',
+)
+
 option('webkitgtk',
   type: 'feature',
   value: 'auto',

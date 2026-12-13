@@ -11,6 +11,10 @@ pages = [
    'welcome',
 ]
 
+if have_mobile_network
+  pages += 'mobile-network'
+endif
+
 if libmalcontent_dep.found() and libmalcontent_ui_dep.found()
   pages += 'parental-controls'
 endif

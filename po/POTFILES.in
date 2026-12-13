@@ -25,6 +25,8 @@ gnome-initial-setup/pages/language/gis-language-page.c
 gnome-initial-setup/pages/language/gis-language-page.ui
 gnome-initial-setup/pages/language/gis-welcome-widget.c
 gnome-initial-setup/pages/language/language-chooser.ui
+gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.c
+gnome-initial-setup/pages/mobile-network/gis-mobile-network-page.ui
 gnome-initial-setup/pages/network/gis-network-page.c
 gnome-initial-setup/pages/network/gis-network-page.ui
 gnome-initial-setup/pages/parental-controls/gis-parental-controls-page.c

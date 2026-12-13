@@ -34,6 +34,9 @@
 #include "pages/language/gis-language-page.h"
 #include "pages/keyboard/gis-keyboard-page.h"
 #include "pages/network/gis-network-page.h"
+#ifdef HAVE_MOBILE_NETWORK
+#include "pages/mobile-network/gis-mobile-network-page.h"
+#endif
 #include "pages/timezone/gis-timezone-page.h"
 #include "pages/privacy/gis-privacy-page.h"
 #include "pages/software/gis-software-page.h"
@@ -66,6 +69,9 @@ static PageData page_table[] = {
   PAGE (language, FALSE),
   PAGE (keyboard, FALSE),
   PAGE (network,  FALSE),
+#ifdef HAVE_MOBILE_NETWORK
+  PAGE (mobile_network, FALSE),
+#endif
   PAGE (privacy,  FALSE),
   PAGE (timezone, TRUE),
   PAGE (software, TRUE),
