@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <template class="GisMobileNetworkPage" parent="GisPage">
+    <child>
+      <object class="AdwPreferencesPage">
+        <child>
+          <object class="AdwPreferencesGroup">
+            <child>
+              <object class="GisPageHeader" id="header">
+                <property name="margin_top">24</property>
+                <property name="title" translatable="yes">Mobile Network</property>
+                <property name="subtitle" translatable="yes">The SIM card connects this device to its mobile network, for calls, messages and mobile data.</property>
+                <property name="icon_name">network-cellular-symbolic</property>
+                <property name="show_icon" bind-source="GisMobileNetworkPage" bind-property="small-screen" bind-flags="invert-boolean|sync-create"/>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwPreferencesGroup" id="sim_group">
+            <child>
+              <object class="AdwActionRow" id="status_row">
+                <property name="title" translatable="yes">SIM Card</property>
+                <style>
+                  <class name="property"/>
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="AdwPasswordEntryRow" id="pin_row">
+                <property name="title" translatable="yes">SIM PIN</property>
+                <property name="input-purpose">pin</property>
+                <signal name="entry-activated" handler="unlock_cb" swapped="yes"/>
+                <signal name="changed" handler="pin_changed_cb" swapped="yes"/>
+                <child type="suffix">
+                  <object class="GtkButton" id="unlock_button">
+                    <property name="label" translatable="yes">Unlock</property>
+                    <property name="valign">center</property>
+                    <signal name="clicked" handler="unlock_cb" swapped="yes"/>
+                    <style>
+                      <class name="suggested-action"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="AdwPreferencesGroup" id="data_group">
+            <child>
+              <object class="AdwSwitchRow" id="data_row">
+                <property name="title" translatable="yes">Mobile Data</property>
+                <property name="subtitle" translatable="yes">Use the mobile network for the internet when there is no Wi-Fi</property>
+                <signal name="notify::active" handler="data_toggled_cb" swapped="yes"/>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>

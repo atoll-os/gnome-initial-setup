@@ -58,6 +58,7 @@ dependencies = [
     ibus_dep,
     libmalcontent_dep,
     libmalcontent_ui_dep,
+    libmm_glib_dep,
     libadwaita_dep,
     webkitgtk_dep
 ]

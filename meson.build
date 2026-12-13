@@ -83,6 +83,13 @@ have_malcontent_014 = libmalcontent_dep.version().version_compare('>= 0.14.alpha
 conf.set('HAVE_MALCONTENT_0_14', have_malcontent_014,
          description: 'Defined to 1 if malcontent ≥ 0.14 is available')
 
+# Needed for the mobile network page
+libmm_glib_dep = dependency ('mm-glib',
+                             version: '>= 1.10',
+                             required: get_option('mobile_network'))
+have_mobile_network = libmm_glib_dep.found()
+conf.set('HAVE_MOBILE_NETWORK', have_mobile_network)
+
 webkitgtk_dep = dependency('webkitgtk-6.0', required: get_option('webkitgtk'))
 have_webkitgtk = webkitgtk_dep.found()
 conf.set('HAVE_WEBKITGTK', have_webkitgtk)
