@@ -410,6 +410,23 @@ msgstr "Passwort_stärke: %s."
 msgid "The passwords do not match."
 msgstr "Passwörter stimmen nicht überein."
 
+#: gnome-initial-setup/pages/password/gis-password-page.c
+msgid "Choose a Password or PIN"
+msgstr "Passwort oder PIN wählen"
+
+#: gnome-initial-setup/pages/password/gis-password-page.c
+msgid "It unlocks this device. A PIN of four digits or more will do."
+msgstr "Damit wird dieses Gerät entsperrt. Eine PIN aus vier oder mehr Ziffern genügt."
+
+#: gnome-initial-setup/pages/password/gis-password-page.c
+#, c-format
+msgid "The password could not be set: %s"
+msgstr "Das Passwort konnte nicht gesetzt werden: %s"
+
+#: gnome-initial-setup/pages/password/gis-password-page.c
+msgid "At least four characters or digits."
+msgstr "Mindestens vier Zeichen oder Ziffern."
+
 #: gnome-initial-setup/pages/password/gis-password-page.c:502
 msgid "Password"
 msgstr "Passwort"
