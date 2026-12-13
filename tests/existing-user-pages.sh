@@ -33,12 +33,15 @@ run
 grep -q "Page summary: shown" "$log" || { echo "existing-user-pages.sh: no page list in the log:" >&2; tail -20 "$log" >&2; exit 1; }
 check "enabled=true: language shown" "$(is language shown)"
 check "enabled=true: timezone skipped (new user only)" "$(is timezone skipped)"
-check "enabled=true: password skipped (new user only)" "$(is password skipped)"
+[ "$(page password)" != shown ] && r=yes || r=no; check "enabled=true: password not shown (new user only)" "$r"
 
 printf '[existing_user]\nenabled=true\nnew_user_pages=timezone\n' > "$conf"
 run
 check "new_user_pages=timezone: timezone shown" "$(is timezone shown)"
-check "new_user_pages=timezone: password still skipped" "$(is password skipped)"
+[ "$(page password)" != shown ] && r=yes || r=no; check "new_user_pages=timezone: password still not shown" "$r"
+printf '[existing_user]\nenabled=true\nnew_user_pages=password\n' > "$conf"
+run
+[ "$(page password)" != shown ] && r=yes || r=no; check "new_user_pages=password without password_command: not shown" "$r"
 check "new_user_pages=timezone: account still skipped" "$(is account skipped)"
 
 printf '[existing_user]\nenabled=true\nnew_user_pages=timezone\n[pages]\nskip=timezone\n' > "$conf"

@@ -36,6 +36,7 @@
 #include "gis-page-header.h"
 
 #define VALIDATION_TIMEOUT 600
+#define COMMAND_MIN_LENGTH 4
 
 struct _GisPasswordPage
 {
@@ -54,6 +55,10 @@ struct _GisPasswordPage
   guint timeout_id;
   const gchar *username;
   gboolean parent_mode;
+
+  /* existing-user mode: the vendor's program that sets the password */
+  gchar *command;
+  gboolean command_ran;
 };
 
 G_DEFINE_TYPE (GisPasswordPage, gis_password_page, GIS_TYPE_PAGE);
@@ -82,6 +87,38 @@ set_password_validation_error (GtkWidget *entry)
                                -1);
 }
 
+/* In existing-user mode a system can let this page set the running user's
+ * password with a program of its own, run as that user with the new password
+ * on its standard input and nothing else, exit status 0 when it is set. Such
+ * a program can also take a PIN of digits, which pwquality refuses, so the
+ * page asks for four characters or more and shows no strength:
+ *
+ *   [existing_user]
+ *   enabled=true
+ *   new_user_pages=password
+ *   password_command=/usr/libexec/vendor-set-password
+ *
+ * Without it the page is not offered in that mode.
+ */
+static gchar *
+get_password_command (GisDriver *driver)
+{
+  g_autofree gchar *command = NULL;
+
+  if (gis_driver_get_mode (driver) != GIS_DRIVER_MODE_EXISTING_USER)
+    return NULL;
+
+  command = gis_driver_conf_get_string (driver, "existing_user", "password_command");
+  if (command == NULL || *command == '\0')
+    return NULL;
+  if (!g_path_is_absolute (command)) {
+    g_warning ("Ignoring the existing_user password_command %s: not an absolute path", command);
+    return NULL;
+  }
+
+  return g_steal_pointer (&command);
+}
+
 static void
 update_header (GisPasswordPage *page)
 {
@@ -92,7 +129,13 @@ update_header (GisPasswordPage *page)
 
   g_object_get (G_OBJECT (page), "small-screen", &small_screen, NULL);
 
-  if (!page->parent_mode)
+  if (page->command)
+    {
+      title = g_strdup (_("Choose a Password or PIN"));
+      subtitle = g_strdup (_("It unlocks this device. A PIN of four digits or more will do."));
+      icon_name = "dialog-password-symbolic";
+    }
+  else if (!page->parent_mode)
     {
       /* Translators: The placeholder is for the user’s full name. */
       title = g_strdup_printf (_("Set a Password for %s"),
@@ -229,6 +272,56 @@ homed_passwd (GisPage     *gis_page,
 }
 
 static void
+command_done (GObject      *source_object,
+              GAsyncResult *res,
+              gpointer      user_data)
+{
+  g_autoptr(GisPasswordPage) page = GIS_PASSWORD_PAGE (user_data);
+  GSubprocess *process = G_SUBPROCESS (source_object);
+  g_autoptr(GError) error = NULL;
+  g_autofree gchar *stderr_text = NULL;
+
+  if (g_subprocess_communicate_utf8_finish (process, res, NULL, &stderr_text, &error) &&
+      !g_subprocess_get_successful (process))
+    {
+      g_strstrip (stderr_text);
+      g_warning ("%s failed: %s", page->command, stderr_text);
+      g_set_error (&error, G_SPAWN_EXIT_ERROR, 1,
+                   _("The password could not be set: %s"),
+                   *stderr_text ? stderr_text : page->command);
+    }
+
+  page->command_ran = (error == NULL);
+  gis_page_save_complete (GIS_PAGE (page), error);
+}
+
+static void
+command_save_data (GisPasswordPage *page)
+{
+  g_autoptr(GSubprocess) process = NULL;
+  g_autoptr(GError) error = NULL;
+
+  /* the summary page saves every page each time it is shown */
+  if (page->command_ran)
+    {
+      gis_page_save_complete (GIS_PAGE (page), NULL);
+      return;
+    }
+
+  process = g_subprocess_new (G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDERR_PIPE,
+                              &error, page->command, NULL);
+  if (process == NULL)
+    {
+      gis_page_save_complete (GIS_PAGE (page), error);
+      return;
+    }
+
+  g_subprocess_communicate_utf8_async (process,
+                                       gtk_editable_get_text (GTK_EDITABLE (page->password_entry)),
+                                       NULL, command_done, g_object_ref (page));
+}
+
+static void
 gis_password_page_save_data (GisPage  *gis_page)
 {
   GisPasswordPage *page = GIS_PASSWORD_PAGE (gis_page);
@@ -237,6 +330,12 @@ gis_password_page_save_data (GisPage  *gis_page)
   const gchar *password = NULL;
 
   g_assert (gis_page->driver != NULL);
+
+  if (page->command)
+    {
+      command_save_data (page);
+      return;
+    }
 
   account_mode = gis_driver_get_account_mode (gis_page->driver);
 
@@ -296,8 +395,16 @@ validate (GisPasswordPage *page)
   password = gtk_editable_get_text (GTK_EDITABLE (page->password_entry));
   verify = gtk_editable_get_text (GTK_EDITABLE (page->confirm_entry));
 
-  pw_strength (password, NULL, page->username, &hint, &strength_level, &strength_level_hint);
-  if (strength_level != gtk_level_bar_get_value (GTK_LEVEL_BAR (page->password_strength)))
+  if (page->command)
+    {
+      /* no strength: two levels, too short or long enough */
+      strength_level = strlen (password) >= COMMAND_MIN_LENGTH ? 2 : 1;
+      strength_level_hint = "";
+      hint = strength_level > 1 || !*password ? "" : _("At least four characters or digits.");
+    }
+  else
+    pw_strength (password, NULL, page->username, &hint, &strength_level, &strength_level_hint);
+  if (!page->command && strength_level != gtk_level_bar_get_value (GTK_LEVEL_BAR (page->password_strength)))
     g_string_append_printf (announce_message, _("Password strength: %s."), strength_level_hint);
   gtk_level_bar_set_value (GTK_LEVEL_BAR (page->password_strength), strength_level);
   if (!g_str_equal (hint, gtk_label_get_label (GTK_LABEL (page->password_explanation))))
@@ -319,7 +426,8 @@ validate (GisPasswordPage *page)
   }
 
   if (strlen (password) > 0 && strlen (verify) > 0) {
-    page->valid_confirm = (strcmp (password, verify) == 0);
+    page->valid_confirm = (strcmp (password, verify) == 0) &&
+                          (!page->command || strength_level > 1);
     if (page->valid_confirm) {
       clear_password_validation_error (page->confirm_entry);
     } else {
@@ -363,6 +471,7 @@ password_changed (GtkWidget      *entry,
     clear_password_validation_error (page->confirm_entry);
 
   page->valid_confirm = FALSE;
+  page->command_ran = FALSE;
   update_page_validation (page);
 
   g_clear_handle_id (&page->timeout_id, g_source_remove);
@@ -417,6 +526,13 @@ gis_password_page_constructed (GObject *object)
   GisPasswordPage *page = GIS_PASSWORD_PAGE (object);
 
   G_OBJECT_CLASS (gis_password_page_parent_class)->constructed (object);
+
+  page->command = get_password_command (GIS_PAGE (page)->driver);
+  if (page->command)
+    {
+      gtk_widget_set_visible (page->password_strength, FALSE);
+      gtk_widget_set_visible (page->avatar, FALSE);
+    }
 
   g_signal_connect (page->password_entry, "notify::text",
                     G_CALLBACK (password_changed), page);
@@ -484,6 +600,14 @@ gis_password_page_set_property (GObject      *object,
 }
 
 static void
+gis_password_page_finalize (GObject *object)
+{
+  g_free (GIS_PASSWORD_PAGE (object)->command);
+
+  G_OBJECT_CLASS (gis_password_page_parent_class)->finalize (object);
+}
+
+static void
 gis_password_page_dispose (GObject *object)
 {
   if (GIS_PAGE (object)->driver) {
@@ -528,6 +652,7 @@ gis_password_page_class_init (GisPasswordPageClass *klass)
   object_class->get_property = gis_password_page_get_property;
   object_class->set_property = gis_password_page_set_property;
   object_class->dispose = gis_password_page_dispose;
+  object_class->finalize = gis_password_page_finalize;
 
   /**
    * GisPasswordPage:parent-mode:
@@ -560,6 +685,11 @@ gis_password_page_init (GisPasswordPage *page)
 GisPage *
 gis_prepare_password_page (GisDriver *driver)
 {
+  g_autofree gchar *command = get_password_command (driver);
+
+  if (gis_driver_get_mode (driver) == GIS_DRIVER_MODE_EXISTING_USER && command == NULL)
+    return NULL;
+
   return g_object_new (GIS_TYPE_PASSWORD_PAGE,
                        "driver", driver,
                        NULL);
