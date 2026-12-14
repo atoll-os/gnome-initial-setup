@@ -287,6 +287,17 @@ nm_client_ready_cb (GObject      *source,
 
 /* The SIM {{{1 */
 
+/* Whether the SIM lets the modem work. PIN2 and PUK2 guard only extras
+ * such as fixed dialling, and ModemManager reports them as the lock still
+ * required on modems that are registered and connected. */
+static gboolean
+sim_usable (MMModemLock lock)
+{
+  return lock == MM_MODEM_LOCK_NONE ||
+         lock == MM_MODEM_LOCK_SIM_PIN2 ||
+         lock == MM_MODEM_LOCK_SIM_PUK2;
+}
+
 static const gchar *
 status_text (GisMobileNetworkPage *page,
              MMModemLock           lock)
@@ -370,7 +381,7 @@ sync_page (GisMobileNetworkPage *page)
   gtk_widget_set_sensitive (page->unlock_button, !page->sending_pin && pin_valid (pin));
 
   connections = find_connections (page);
-  gtk_widget_set_visible (page->data_group, lock == MM_MODEM_LOCK_NONE && connections->len > 0);
+  gtk_widget_set_visible (page->data_group, sim_usable (lock) && connections->len > 0);
   page->syncing = TRUE;
   adw_switch_row_set_active (ADW_SWITCH_ROW (page->data_row), data_enabled (page, connections));
   page->syncing = FALSE;

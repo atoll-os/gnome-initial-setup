@@ -1,7 +1,8 @@
 # mobile-network-page.sh's driver. "setup": gives the ModemManager and NetworkManager mocks (python-dbusmock, on the
 # system bus) a modem whose SIM asks for its PIN (1234, three tries) and a gsm connection pinned to that SIM, with
 # autoconnect off. Without an argument: finds Initial Setup on the accessibility bus, goes to the mobile network page,
-# unlocks the SIM once with a wrong PIN and once with the right one, and turns mobile data on and off again.
+# unlocks the SIM once with a wrong PIN and once with the right one, turns mobile data on and off again, and checks
+# that a SIM-PIN2 lock, which a working modem may still report, leaves the switch in place.
 # Prints PASS/FAIL lines.
 import subprocess
 import sys
@@ -15,7 +16,7 @@ MOCK = 'org.freedesktop.DBus.Mock'
 MODEM_IFACE, SIM_IFACE = MM + '.Modem', MM + '.Sim'
 CONN_IFACE = NM + '.Settings.Connection'
 SIM_ID = '89000000000000000017'
-LOCK_NONE, LOCK_SIM_PIN = 1, 2
+LOCK_NONE, LOCK_SIM_PIN, LOCK_SIM_PIN2 = 1, 2, 3
 STATE_LOCKED, STATE_REGISTERED = 2, 8
 
 fails = 0
@@ -94,10 +95,14 @@ def autoconnect():
     return bool(settings['connection'].get('autoconnect', True))
 
 
-def modem_prop(name):
+def modem():
     modems = [p for p in bus.get_object(MM, MM_PATH).GetManagedObjects(
         dbus_interface='org.freedesktop.DBus.ObjectManager')]
-    return bus.get_object(MM, modems[0]).Get(MODEM_IFACE, name, dbus_interface='org.freedesktop.DBus.Properties')
+    return bus.get_object(MM, modems[0])
+
+
+def modem_prop(name):
+    return modem().Get(MODEM_IFACE, name, dbus_interface='org.freedesktop.DBus.Properties')
 
 
 def find_app():
@@ -228,6 +233,12 @@ if sw is not None:
     click(sw)
     check('the switch is off again', bool(until(lambda: not checked(sw), 5)))
     check('turning it off clears that again', bool(until(lambda: not autoconnect(), 10)))
+
+# a OnePlus 6T's modem, registered and connected, still reports SIM-PIN2 as the lock required
+modem().UpdateProperties(MODEM_IFACE, {'UnlockRequired': dbus.UInt32(LOCK_SIM_PIN2)}, dbus_interface=MOCK)
+time.sleep(1)
+check('with SIM-PIN2 as the lock required the mobile data switch stays', switch(app) is not None)
+check('... and no PIN entry shows', len(entries(app)) == 0)
 
 Atspi.Action.do_action(button(app, 'Next'), 0)
 check('on to the summary', bool(until(lambda: button(app, 'Next') is None)))
