@@ -36,5 +36,5 @@ sh tests/existing-user-mode.sh _build/gnome-initial-setup/gnome-initial-setup
 sh tests/existing-user-pages.sh _build/gnome-initial-setup/gnome-initial-setup  # also needs dbus, gtk4-broadwayd
 sh tests/existing-user-password.sh _build/gnome-initial-setup/gnome-initial-setup  # also at-spi2-core, python3-gi, xvfb
 sh tests/mobile-network-page.sh _build/gnome-initial-setup/gnome-initial-setup  # also python3-dbusmock, xdotool
-sh tests/existing-user-language.sh _build/gnome-initial-setup/gnome-initial-setup  # also locales-all
+sh tests/existing-user-language.sh _build/gnome-initial-setup/gnome-initial-setup  # also locales-all, libglib2.0-bin
 ```

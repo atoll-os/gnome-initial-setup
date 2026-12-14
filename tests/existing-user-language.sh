@@ -5,13 +5,15 @@
 # stands in for gnome-session); where it did not, the summary offers no such thing. A driver on the accessibility bus
 # (existing-user-language.py) picks the language and reads the summary. Writes /etc/gnome-initial-setup/vendor.conf,
 # so it runs as root in a throwaway container (a debian:sid with the build dependencies, dbus, at-spi2-core,
-# gir1.2-atspi-2.0, python3-gi, python3-dbusmock, xvfb, xdotool and locales-all: the session starts in en_US.UTF-8).
+# gir1.2-atspi-2.0, python3-gi, python3-dbusmock, libglib2.0-bin for gdbus, xvfb, xdotool and locales-all: the session
+# starts in en_US.UTF-8).
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 bin=${1:?usage: existing-user-language.sh BIN}
 [ "$(id -u)" = 0 ] || { echo "existing-user-language.sh: run as root, in a container" >&2; exit 1; }
 conf=/etc/gnome-initial-setup/vendor.conf
 [ ! -e "$conf" ] || { echo "existing-user-language.sh: $conf exists, not touching it" >&2; exit 1; }
+command -v gdbus > /dev/null || { echo "existing-user-language.sh: no gdbus (libglib2.0-bin)" >&2; exit 1; }
 mkdir -p "$(dirname "$conf")"
 printf '[existing_user]\nenabled=true\nstamp=language-test-done\n[pages]\nskip=keyboard;network;privacy;timezone\n' > "$conf"
 t=$(mktemp -d)

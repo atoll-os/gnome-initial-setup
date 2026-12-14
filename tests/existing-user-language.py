@@ -14,6 +14,7 @@ case = sys.argv[1]
 # the Log Out button's name in English, and in German where the build's catalogues are installed
 LOGOUT = ('Log Out Now', 'Jetzt abmelden')
 NEXT = ('Next', 'Weiter')
+# the start button is "Start Using NAME", in German "NAME starten" (_Start Using %s, %s _starten)
 
 
 def check(name, ok, detail=''):
@@ -92,7 +93,7 @@ if case == 'change':
     nxt = until(lambda: named(app, NEXT, Atspi.Role.BUTTON))
 Atspi.Action.do_action(nxt, 0)
 start = until(lambda: [o for o in walk(app, []) if o.get_role() == Atspi.Role.BUTTON and showing(o) and
-                       (o.get_name() or '').startswith(('Start Using', 'Starten'))
+                       ((o.get_name() or '').startswith('Start Using') or (o.get_name() or '').endswith(' starten'))
                        and sensitive(o)])
 check('the summary, its start button ready', bool(start))
 if not start:
