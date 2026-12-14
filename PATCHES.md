@@ -14,6 +14,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | password: Let an existing user set the password through a vendor program | Atoll | carried |
 | mobile-network: Add a page that unlocks the SIM and turns mobile data on or off | Atoll | carried |
 | summary: Offer an existing user to log out after a language change | Atoll | carried |
+| mobile-network: Offer mobile data while the SIM reports PIN2 | Atoll | carried |
 
 Without `[existing_user] enabled=true` in `vendor.conf` Initial Setup behaves as upstream.
 With it, `stamp=NAME` names a second stamp in `~/.config` that only a run in existing-user mode writes; a phone
