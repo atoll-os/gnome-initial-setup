@@ -13,6 +13,7 @@ Every commit is written to go upstream; offering one there is done by hand, not 
 | gnome-initial-setup: Let vendor.conf show new-user pages to an existing user | Atoll | carried |
 | password: Let an existing user set the password through a vendor program | Atoll | carried |
 | mobile-network: Add a page that unlocks the SIM and turns mobile data on or off | Atoll | carried |
+| summary: Offer an existing user to log out after a language change | Atoll | carried |
 
 Without `[existing_user] enabled=true` in `vendor.conf` Initial Setup behaves as upstream.
 With it, `stamp=NAME` names a second stamp in `~/.config` that only a run in existing-user mode writes; a phone
@@ -24,6 +25,8 @@ drop-in for `gnome-initial-setup-first-login.service`, shipped by the system, sw
 The mobile network page (`mobile_network`, after `network`; Meson option `mobile_network`, needs mm-glib) shows
 only while ModemManager has a modem, in both modes: it takes the SIM PIN and switches mobile data the way GNOME
 Settings' Mobile Network panel does, through the autoconnect flag of the gsm connection for that SIM.
+An existing user's session keeps the language it started with: where the language page chose another one, the
+summary says that the next login brings it and offers to log out now (gnome-session's `Logout`, no confirmation).
 `tests/existing-user-mode.sh` checks both ways; it writes `/etc/gnome-initial-setup/vendor.conf` and so runs as
 root in a container, after a build:
 
@@ -33,4 +36,5 @@ sh tests/existing-user-mode.sh _build/gnome-initial-setup/gnome-initial-setup
 sh tests/existing-user-pages.sh _build/gnome-initial-setup/gnome-initial-setup  # also needs dbus, gtk4-broadwayd
 sh tests/existing-user-password.sh _build/gnome-initial-setup/gnome-initial-setup  # also at-spi2-core, python3-gi, xvfb
 sh tests/mobile-network-page.sh _build/gnome-initial-setup/gnome-initial-setup  # also python3-dbusmock, xdotool
+sh tests/existing-user-language.sh _build/gnome-initial-setup/gnome-initial-setup  # also locales-all
 ```

@@ -34,11 +34,16 @@
 #include <errno.h>
 
 #include <act/act-user-manager.h>
+#include <locale.h>
+
+#define GNOME_DESKTOP_USE_UNSTABLE_API
+#include <libgnome-desktop/gnome-languages.h>
 
 #define SERVICE_NAME "gdm-password"
 
 struct _GisSummaryPagePrivate {
   GtkWidget *start_button;
+  GtkWidget *logout_button;
   AdwStatusPage *status_page;
 
   ActUser *user_account;
@@ -178,6 +183,76 @@ log_user_in (GisSummaryPage *page)
     g_warning ("Could not begin verification: %s", error->message);
 }
 
+/* An existing user's session keeps the language it started with: whether the
+ * language page chose another one, which only the next login brings. */
+static gboolean
+language_changed_in_session (GisSummaryPage *page)
+{
+  GisDriver *driver = GIS_PAGE (page)->driver;
+  const gchar *session_language = setlocale (LC_MESSAGES, NULL);
+  const gchar *user_language = gis_driver_get_user_language (driver);
+  g_autofree gchar *session_normalized = NULL;
+  g_autofree gchar *user_normalized = NULL;
+
+  if (gis_driver_get_mode (driver) != GIS_DRIVER_MODE_EXISTING_USER ||
+      session_language == NULL || user_language == NULL)
+    return FALSE;
+
+  session_normalized = gnome_normalize_locale (session_language);
+  user_normalized = gnome_normalize_locale (user_language);
+
+  return g_strcmp0 (session_normalized ? session_normalized : session_language,
+                    user_normalized ? user_normalized : user_language) != 0;
+}
+
+static void
+logout_done_cb (GObject      *source,
+                GAsyncResult *result,
+                gpointer      user_data)
+{
+  GisSummaryPage *page = user_data;
+  g_autoptr(GVariant) reply = NULL;
+  g_autoptr(GError) error = NULL;
+
+  reply = g_dbus_connection_call_finish (G_DBUS_CONNECTION (source), result, &error);
+  if (error != NULL)
+    g_warning ("Could not log out: %s", error->message);
+
+  g_application_quit (G_APPLICATION (GIS_PAGE (page)->driver));
+  g_object_unref (page);
+}
+
+static void
+logout_cb (GtkButton *button, GisSummaryPage *page)
+{
+  g_autoptr(GDBusConnection) bus = NULL;
+  g_autoptr(GError) error = NULL;
+
+  gis_ensure_stamp_files (GIS_PAGE (page)->driver);
+
+  bus = g_bus_get_sync (G_BUS_TYPE_SESSION, NULL, &error);
+  if (bus == NULL)
+    {
+      g_warning ("Could not log out: %s", error->message);
+      g_application_quit (G_APPLICATION (GIS_PAGE (page)->driver));
+      return;
+    }
+
+  /* 1: no confirmation dialog, as the button was the confirmation */
+  g_dbus_connection_call (bus,
+                          "org.gnome.SessionManager",
+                          "/org/gnome/SessionManager",
+                          "org.gnome.SessionManager",
+                          "Logout",
+                          g_variant_new ("(u)", 1),
+                          NULL,
+                          G_DBUS_CALL_FLAGS_NONE,
+                          -1,
+                          NULL,
+                          logout_done_cb,
+                          g_object_ref (page));
+}
+
 static void
 done_cb (GtkButton *button, GisSummaryPage *page)
 {
@@ -224,6 +299,7 @@ save_data_cb (GError *error,
                                    &priv->user_password);
 
   gtk_widget_set_sensitive (priv->start_button, TRUE);
+  gtk_widget_set_sensitive (priv->logout_button, TRUE);
   gtk_widget_grab_focus (priv->start_button);
 }
 
@@ -254,8 +330,16 @@ update_distro_name (GisSummaryPage *page)
    * like "Fedora" or "Ubuntu". It falls back to "GNOME" if we can't
    * detect any distribution. */
   text = g_strdup_printf (_("%s is ready to be used."), name);
+  if (language_changed_in_session (page))
+    {
+      g_autofree char *ready = text;
+
+      text = g_strconcat (ready, " ", _("The new language is used from the next login."), NULL);
+    }
   adw_status_page_set_description (priv->status_page, text);
   g_free (text);
+
+  gtk_widget_set_visible (priv->logout_button, language_changed_in_session (page));
 }
 
 static void
@@ -268,6 +352,7 @@ gis_summary_page_constructed (GObject *object)
 
   update_distro_name (page);
   g_signal_connect (priv->start_button, "clicked", G_CALLBACK (done_cb), page);
+  g_signal_connect (priv->logout_button, "clicked", G_CALLBACK (logout_cb), page);
 
   gis_page_set_complete (GIS_PAGE (page), TRUE);
 
@@ -290,6 +375,7 @@ gis_summary_page_class_init (GisSummaryPageClass *klass)
   gtk_widget_class_set_template_from_resource (GTK_WIDGET_CLASS (klass), "/org/gnome/initial-setup/gis-summary-page.ui");
 
   gtk_widget_class_bind_template_child_private (GTK_WIDGET_CLASS (klass), GisSummaryPage, start_button);
+  gtk_widget_class_bind_template_child_private (GTK_WIDGET_CLASS (klass), GisSummaryPage, logout_button);
   gtk_widget_class_bind_template_child_private (GTK_WIDGET_CLASS (klass), GisSummaryPage, status_page);
 
   page_class->page_id = PAGE_ID;
