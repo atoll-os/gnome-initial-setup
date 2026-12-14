@@ -790,6 +790,14 @@ msgstr "%s _starten"
 msgid "%s is ready to be used."
 msgstr "%s kann jetzt verwendet werden."
 
+#: gnome-initial-setup/pages/summary/gis-summary-page.c
+msgid "The new language is used from the next login."
+msgstr "Die neue Sprache gilt ab der nächsten Anmeldung."
+
+#: gnome-initial-setup/pages/summary/gis-summary-page.ui
+msgid "_Log Out Now"
+msgstr "Jetzt _abmelden"
+
 #: gnome-initial-setup/pages/summary/gis-summary-page.c:280
 msgid "Setup Complete"
 msgstr "Einrichtung abgeschlossen"
